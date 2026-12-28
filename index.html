@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>FairyLife</title>
+<meta name="claude:search" content="FairyLife is a cozy fairy cottage planner and habit tracker. Customize a block-style fairy, tick habits, plan days, journal, study with flashcards and a focus timer, and watch the painted world grow. Soft pastel watercolor look.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* layout: painted world on top (left on wide screens), parchment panel beside it, tab bar below */
+:root{--bg:#f7efe6;--card:#fffdf8;--ink:#4a3b47;--soft:#7d6b78;--line:#eadbd3;--blush:#efc3cd;--sage:#b8cda8;--sky:#c3dcea;--lav:#d3c5ec;--gold:#f4dc97;--head:'Fraunces',Georgia,serif;--body:'Nunito',ui-rounded,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2b2638;--card:#383146;--ink:#f3ece4;--soft:#c3b6c6;--line:#4d445d;--blush:#8d5a6d;--sage:#5d7553;--sky:#4a6b88;--lav:#6a5c92;--gold:#8a7232;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#2b2638;--card:#383146;--ink:#f3ece4;--soft:#c3b6c6;--line:#4d445d;--blush:#8d5a6d;--sage:#5d7553;--sky:#4a6b88;--lav:#6a5c92;--gold:#8a7232;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:radial-gradient(circle at 10% 0,var(--blush),transparent 40%),radial-gradient(circle at 95% 20%,var(--sky),transparent 42%),radial-gradient(circle at 50% 100%,var(--sage),transparent 45%),var(--bg);background-attachment:fixed;color:var(--ink);font:600 15px/1.45 var(--body);min-height:100%}
+#app{max-width:1280px;margin:0 auto;padding-block:12px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+@media(min-width:1000px){#app{grid-template-columns:1.15fr 1fr;align-items:start}#world{position:sticky;top:12px}header{grid-column:1/-1}}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}h1{font-size:26px}h2{font-size:21px}h3{font-size:16px}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.xp{flex:1;min-width:180px}.bar{height:12px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--lav),var(--blush),var(--gold))}
+#world,#panel{min-width:0}
+#scene{width:100%;aspect-ratio:4/3;display:block;border-radius:26px;border:4px solid var(--card);box-shadow:0 10px 30px #6b4a6b33;touch-action:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.stack{display:grid;gap:12px}.grow{flex:1;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;display:grid;gap:10px;min-width:0}
+button,input,select,textarea{font:inherit;color:var(--ink);border-radius:13px;border:1px solid var(--line);background:var(--card);padding:9px 13px;min-height:44px;min-width:0;max-width:100%}
+button{cursor:pointer;touch-action:manipulation}button.on,button.main{background:var(--blush);border-color:transparent}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
+textarea{width:100%;min-height:130px;resize:vertical}
+.item{display:flex;gap:10px;align-items:center;border-top:1px dashed var(--line);padding-top:8px}
+.done .name{text-decoration:line-through;color:var(--soft)}
+.tick{width:44px;padding:0;border-radius:50%;flex:none}.done .tick{background:var(--sage)}
+small,.note{color:var(--soft);font-size:13px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:safe center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));overflow-x:auto}
+nav button{border:0;flex:1 0 auto;max-width:120px;padding:4px 8px;font-size:12px}nav span{display:block;font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal button{padding:2px}.cal .has{box-shadow:inset 0 -4px var(--lav)}
+.tree{position:relative;height:520px;border-radius:20px;overflow:hidden;background:var(--card);border:1px solid var(--line);touch-action:none}
+.tree canvas{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;padding:6px 6px 8px;background:#fffdf8;color:#4a3b47;box-shadow:0 4px 12px #4a3b4740;border-radius:4px;touch-action:none;cursor:grab}
+.pin img{width:100%;display:block;pointer-events:none}.pin p{margin:4px 0 0;font:600 14px var(--head);text-align:center;overflow-wrap:anywhere}
+.pin::before{content:"";position:absolute;top:-9px;left:30%;width:40%;height:18px;background:#d3c5eccc;transform:rotate(-3deg)}
+.pin.sel{outline:3px solid #b9a3e3}
+#pad{width:100%;height:260px;border:1px solid var(--line);border-radius:14px;background:#fffdf8;touch-action:none;display:block}
+.books{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap;border-bottom:10px solid #c9a27e;min-height:110px;padding:0 6px}
+.spine{writing-mode:vertical-rl;height:100px;width:34px;padding:6px 2px;border-radius:5px 5px 0 0;border:0;color:#4a3b47;font-size:12px;overflow:hidden;white-space:nowrap}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:20;background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:10px 16px;box-shadow:0 8px 24px #0003;max-width:90%;animation:fly .5s ease-out}
+@keyframes fly{from{transform:translate(80%,-60px) rotate(12deg);opacity:0}}
+#banner{grid-column:1/-1;background:var(--gold);border-radius:14px;padding:8px 14px}
+.timer{font:600 52px var(--head);text-align:center;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#toast{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>FairyLife</h1><div class="xp"><small id="lvl">Opening your cottage…</small><div class="bar"><i id="xpbar" style="width:0"></i></div></div></header>
+<div id="banner" hidden></div>
+<section id="world" class="stack"><canvas id="scene" aria-label="Your fairy and cottage. Tap to walk."></canvas><div class="row" id="rooms"></div></section>
+<main id="panel" class="stack" aria-live="polite"></main>
+</div>
+<nav id="nav"></nav>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad2=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const today=()=>ymd(new Date());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const nice=s=>parse(s).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
+
+/* ---------- storage ---------- */
+const S={},pending={},chains={};let col=null,assets=null,dl=null,ready=false,mode="loading";
+const LS="fairylife-v1";
+function banner(t){const b=$("#banner");b.hidden=!t;b.textContent=t||""}
+function persist(id){
+  if(mode==="local"){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){banner("This device could not save. Export a backup from Me.")}return}
+  if(!col)return;
+  pending[id]=(pending[id]||0)+1;
+  chains[id]=(chains[id]||Promise.resolve()).then(()=>S[id]?col.doc(id).set(S[id]):col.doc(id).delete())
+    .catch(e=>banner("That change was not saved ("+(e.code||"error")+"). Check your connection and try again."))
+    .finally(()=>pending[id]--);
+}
+const put=(id,v)=>{S[id]=JSON.parse(JSON.stringify(v));persist(id)};
+const del=id=>{delete S[id];persist(id)};
+const all=t=>Object.keys(S).filter(k=>S[k].t===t).map(k=>({id:k,...S[k]})).sort((a,b)=>(a.at||0)-(b.at||0));
+function profile(){return Object.assign({t:"profile",name:"",skin:"#f2cdb0",hair:"#a58066",style:"long",eyes:"#737f52",wings:"#cfc0ea",outfit:"meadow",pet:"",room:"bedroom",layout:{},sound:false,focus:25,saved:[],freckles:false,ears:true,crown:true},S.profile)}
+const setP=o=>put("profile",Object.assign(profile(),o));
+async function boot(){
+  try{
+    if(window.claude?.use){
+      const[db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+      assets=await claude.use("assets");dl=await claude.use("downloads");
+      const me=db&&user?await user.id():null;
+      if(me){
+        mode="cloud";col=db.collection("data/users/"+me);
+        const slow=setTimeout(()=>banner("Still reaching your saved cottage. Saving starts once it loads."),10000);
+        col.limit(1000).onSnapshot(q=>{
+          const seen=new Set();
+          q.docs.forEach(d=>{seen.add(d.id);if(!pending[d.id])S[d.id]=JSON.parse(JSON.stringify(d.data()))});
+          if(!q.metadata.fromCache){Object.keys(S).forEach(k=>{if(!seen.has(k)&&!pending[k])delete S[k]});clearTimeout(slow);if(!ready){ready=true;banner("");render()}else refresh()}
+        },e=>banner("Your cottage could not load ("+e.code+"). Reload to try again."));
+        return;
+      }
+    }
+  }catch(e){}
+  mode="local";try{Object.assign(S,JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
+  dl={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=filename;document.body.append(a);a.click();a.remove()}};
+  ready=true;banner("Saving on this device only. Export a backup from Me now and then.");render();
+}
+/* redraw from a remote change without interrupting typing */
+function refresh(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){header();return}if(tab!=="book"||!draft.dirty)render();else header()}
+
+/* ---------- XP and growth ---------- */
+const CAP={h:8,p:8,t:10,j:1,g:99},PTS={h:10,p:15,t:5,j:15,g:50};
+const day=d=>Object.assign({t:"day",d,ev:{}},S["day-"+d]);
+function dayXP(x){const n={};let sum=0;for(const k in x.ev){const c=k[0];n[c]=(n[c]||0)+1;if(n[c]<=CAP[c])sum+=PTS[c]}return sum}
+const totalXP=()=>all("day").reduce((a,x)=>a+dayXP(x),0);
+function level(){let x=totalXP(),n=1,need=100;while(x>=need){x-=need;n++;need=100+25*(n-1)}return{n,x,need}}
+function mark(key,on=true,d=today()){const x=day(d),before=level().n;if(on)x.ev[key]=1;else delete x.ev[key];put("day-"+d,x);
+  if(on){chime();const n=level().n;if(n>before)toast("🧚 Level "+n+"! New things may be waiting in your wardrobe.");}}
+const countToday=c=>Object.keys(day(today()).ev).filter(k=>k[0]===c).length;
+const AREAS={water:["Self-care","💧","flowers bloom"],read:["Creativity","📚","books appear"],study:["Productivity","🕯️","the desk glows"],move:["Discipline","🌿","the forest sparkles"],faith:["Faith","🙏","stars come out"],journal:["Confidence","✒️","the spellbook glows"],calm:["Mindfulness","🦋","butterflies visit"],sleep:["Self-care","🌙","the moon shines"],talk:["Communication","💬","birds visit"],lead:["Leadership","🏮","lanterns light"]};
+const areaToday=a=>Object.keys(day(today()).ev).filter(k=>k[0]==="h"&&k.split(":")[2]===a).length;
+function streak(id){let d=today(),n=0;const has=d=>Object.keys(day(d).ev).some(k=>k.split(":")[1]===id&&k[0]==="h");if(!has(d))d=addDays(d,-1);while(has(d)){n++;d=addDays(d,-1)}return n}
+
+/* ---------- sound and messages ---------- */
+let ac;function chime(){if(!profile().sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();[659,880,1175].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.7)})}catch(e){}}
+let tt;function toast(m){const t=$("#toast");t.hidden=true;void t.offsetWidth;t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4200)}
+
+/* ---------- world ---------- */
+const cv=$("#scene"),g=cv.getContext("2d"),W=800,H=600;
+const ROOMS={bedroom:["Bedroom",["#f6d9de","#e8d3c0"]],library:["Library",["#d9cfee","#d8bfa6"]],study:["Study",["#d5e7dc","#d9c3a8"]],garden:["Garden",["#cfe6f4","#bcd6a6"]]};
+const DEF={bedroom:{bed:[150,430],window:[400,170],plant:[690,420],lamp:[600,330]},library:{shelf:[170,300],window:[520,160],chair:[620,440],candle:[330,400]},study:{desk:[580,420],shelf:[150,300],window:[390,160],plant:[710,330]},garden:{tree:[140,330],pond:[610,480],mushroom:[700,370],lamp:[330,350]}};
+const spot=(room,k)=>(profile().layout[room]||{})[k]||DEF[room][k];
+let fairy={x:400,y:450,tx:400,ty:450},decor=false,drag=null;
+const R=(x,y,w,h,c,r=10)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+const C=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const E=(x,y,a,b,c,rot=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,rot,0,7);g.fill()};
+const rnd=i=>{const v=Math.sin(i*91.7)*43758.5;return v-Math.floor(v)};
+const paper=document.createElement("canvas");paper.width=W;paper.height=H;
+{const p=paper.getContext("2d");for(let i=0;i<260;i++){const x=rnd(i)*W,y=rnd(i+500)*H,r=14+rnd(i+900)*60,q=p.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,i%2?"rgba(255,255,255,.13)":"rgba(160,120,160,.07)");q.addColorStop(1,"rgba(255,255,255,0)");p.fillStyle=q;p.fillRect(x-r,y-r,r*2,r*2)}}
+function sky(x,y,w,h,t){const hr=new Date().getHours(),night=hr<6||hr>=19;const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,night?"#6f6a9e":"#bfe0f3");q.addColorStop(1,night?"#b59ac4":"#fde8d8");g.fillStyle=q;g.fillRect(x,y,w,h);
+  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+  const sl=areaToday("sleep");if(night||sl){C(x+w*.75,y+h*.28,sl?22:15,"#fff6cf");C(x+w*.75+8,y+h*.28-5,sl?18:12,night?"#817aac":"#c9e3f2")}else C(x+w*.75,y+h*.3,18,"#ffe7a3");
+  const stars=(night?8:0)+areaToday("faith")*14;for(let i=0;i<stars;i++)C(x+rnd(i)*w,y+rnd(i+40)*h*.7,1.2+Math.sin(t*2+i)*.8+.8,"#fff3b8");
+  for(let i=0;i<3;i++){const cx=x+((t*9+i*w*.45)%(w+120))-60,cy=y+25+i*22;E(cx,cy,34,12,"#ffffffbb");E(cx+18,cy-8,22,13,"#ffffffbb")}
+  const m=new Date().getMonth();if(m===11||m<2)for(let i=0;i<22;i++)C(x+rnd(i+7)*w+Math.sin(t+i)*6,y+((rnd(i+3)*h+t*18)%h),2,"#fff");
+  g.restore()}
+const bookColors=["#efb9c4","#b8cda8","#c3dcea","#d3c5ec","#f4dc97","#f3c3a6"];
+const DRAW={
+ window(x,y,t){R(x-92,y-82,184,164,"#c9a27e",22);sky(x-80,y-70,160,140,t);R(x-3,y-70,6,140,"#c9a27e",2);R(x-80,y-3,160,6,"#c9a27e",2);const s=Math.sin(t*1.3)*7;for(const d of[-1,1])E(x+d*96+s*.4,y+5,18,96,"#efc3cd",d*.08+s*.004)},
+ bed(x,y){R(x-110,y-90,34,130,"#b98d70");R(x-100,y-20,210,62,"#fbf3e6",18);R(x-92,y-42,66,34,"#ffffff",14);R(x-35,y-24,148,66,"#d3c5ec",16);for(let i=0;i<5;i++)C(x-12+i*28,y+8+(i%2)*14,5,"#f8d6e0")},
+ plant(x,y,t){const n=3+Math.min(9,areaToday("water")*3+areaToday("move")*2);for(let i=0;i<n;i++){const a=(i/n-.5)*2.4+Math.sin(t+i)*.04,l=45+rnd(i)*45,px=x+Math.sin(a)*l,py=y-20-Math.cos(a)*l;g.strokeStyle="#8fae7e";g.lineWidth=4;g.beginPath();g.moveTo(x,y-10);g.quadraticCurveTo(x,py,px,py);g.stroke();if(areaToday("water")&&i%2===0){for(let k=0;k<5;k++)C(px+Math.cos(k*1.26)*7,py+Math.sin(k*1.26)*7,6,"#f3bfd0");C(px,py,5,"#f7df8e")}else E(px,py,12,7,"#a9c795",a)}R(x-28,y-18,56,48,"#d99f86",12)},
+ lamp(x,y,t){const on=areaToday("lead")+countToday("t");C(x,y-60,52+on*5+Math.sin(t*3)*2,"rgba(255,226,140,.28)");R(x-4,y-50,8,100,"#b98d70",3);R(x-22,y-86,44,40,"#f7df9a",14);R(x-26,y+46,52,12,"#b98d70",6)},
+ shelf(x,y){R(x-90,y-130,180,230,"#b98d70",12);const n=all("book").filter(b=>b.status==="done").length+areaToday("read")*3+6;for(let s=0;s<3;s++){R(x-78,y-118+s*72,156,62,"#8f6a55",5);for(let i=0;i<9;i++)if(s*9+i<n){const h=38+rnd(s*9+i)*20;R(x-74+i*17,y-56+s*72-h,14,h,bookColors[(s+i)%6],3)}}},
+ chair(x,y){R(x-55,y-90,110,100,"#a9c795",40);R(x-68,y-20,136,55,"#b8cda8",24);E(x,y-12,45,14,"#f8d6e0")},
+ candle(x,y,t){R(x-36,y+8,72,16,"#b98d70",6);R(x-10,y-34,20,42,"#fbf1df",5);C(x,y-48,24+Math.sin(t*9)*2,"rgba(255,214,120,.35)");E(x,y-46,6,11+Math.sin(t*11)*2,"#ffc978")},
+ desk(x,y,t){const p=countToday("p")+areaToday("study");R(x-100,y-12,200,22,"#c9a27e",8);R(x-88,y+8,16,75,"#b98d70",4);R(x+72,y+8,16,75,"#b98d70",4);R(x-55,y-24,52,13,"#fffaf0",3);R(x-3,y-24,52,13,"#fdf1e0",3);if(all("journal").length&&areaToday("journal")+countToday("j"))C(x-3,y-22,46+Math.sin(t*2)*4,"rgba(211,197,236,.45)");for(let i=0;i<Math.min(6,p);i++){if(i%2){R(x+55+i*5,y-34,10,22,"#efb9c4",3)}else{C(x-80+i*9,y-28,9,"#c3dcea");C(x-80+i*9,y-40,6,"#f3bfd0")}}if(p)C(x+70,y-42,30,"rgba(255,226,140,.35)")},
+ tree(x,y,t){R(x-18,y-40,36,150,"#b0876b",12);const n=all("pin").filter(p=>p.done).length+areaToday("move")*4;[[0,-110,78],[-62,-60,55],[62,-64,58],[0,-40,60]].forEach(([a,b,r],i)=>C(x+a+Math.sin(t+i)*3,y+b,r,i%2?"#aecb9b":"#bdd6a9"));for(let i=0;i<Math.min(40,n*3+3);i++)C(x+(rnd(i)-.5)*170,y-80+(rnd(i+20)-.5)*120,6+Math.sin(t*2+i),i%3?"#f3bfd0":"#fbe7a1")},
+ pond(x,y,t){E(x,y,125,48,"#a8d3df");g.strokeStyle="#ffffffaa";g.lineWidth=2;for(let i=0;i<3;i++){const r=(t*14+i*30)%90;g.beginPath();g.ellipse(x,y,r,r*.36,0,0,7);g.stroke()}E(x+55,y+8,22,9,"#a9c795");C(x+55,y+2,7,"#f3bfd0")},
+ mushroom(x,y){for(const[a,s]of[[0,1],[-52,.6],[46,.45]]){R(x+a-13*s,y,26*s,48*s,"#fbf1df",8);E(x+a,y,48*s,30*s,"#e9a9b4");C(x+a-16*s,y-8*s,6*s,"#fff6ea");C(x+a+14*s,y-13*s,5*s,"#fff6ea")}}
+};
+const OUTFITS={meadow:["Blossom dress","#efc3cd","#fff6ea",1],academia:["Academia","#8f7b6c","#f3ead9",1],sweater:["Cozy sweater","#c7d8b8","#e9d9c3",1],medic:["Medical student","#fbfbf7","#a9cfe0",2],forest:["Forest","#8fae7e","#d9c39a",3],pajamas:["Pajamas","#d3c5ec","#fdf0f4",4],church:["Church","#f7ecd8","#d9b98c",5],rain:["Rainy day","#f4dc97","#a8c9d9",6],winter:["Winter cape","#b9c9e2","#ffffff",7],moon:["Moonlight gown","#c9c6e8","#f4e4a6",9]};
+/* ---------- block fairy sprite: 48x56 texels, shaded one texel at a time ---------- */
+const shade=(c,k)=>"#"+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*k))).toString(16).padStart(2,"0")).join("");
+const sprites={};
+function sprite(p,blink,pose){
+  const key=[p.skin,p.hair,p.style,p.eyes,p.outfit,p.freckles,p.ears,p.crown,blink,pose].join();if(sprites[key])return sprites[key];
+  const c=document.createElement("canvas");c.width=48;c.height=60;const q=c.getContext("2d");
+  const dot=(x,y,col,k=1)=>{q.fillStyle=shade(col,k*(1+(rnd(x*31+y*57)-.5)*.13));q.fillRect(x,y+4,1,1)};
+  const box=(x,y,w,h,col,k=1)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)dot(x+i,y+j,col,k*(i===0?1.06:i===w-1?.87:1)*(1.04-.1*j/h))};
+  const bloom=(x,y,col="#efb4be")=>{for(const[a,b]of[[0,-1],[-1,0],[1,0],[0,1]])dot(x+a,y+b,col,a<0||b<0?1.1:1);dot(x,y,"#fbe9b0")};
+  const o=OUTFITS[p.outfit]||OUTFITS.meadow,floral=p.outfit==="meadow"||p.outfit==="forest",[,main,trim]=o,sage="#8f9f6e",cream="#f6ecd9";
+  const lift=[0,pose===1?-2:0,pose===2?-2:0];
+  /* hair behind */
+  if(p.style==="long")box(16,8,16,22,p.hair,.82);
+  if(p.style==="bun"){box(20,-3,8,5,p.hair);box(21,-4,6,1,p.hair,1.1)}
+  /* legs and boots */
+  [[18,lift[1]],[24,lift[2]]].forEach(([x,u],n)=>{box(x,34,6,11+u,p.skin,n?.95:1);box(x,44+u,6,9,floral?cream:trim);box(x,50+u,6,3,floral?"#b3bd8c":main,.92);
+    if(floral){for(let i=0;i<6;i+=2){dot(x+i,44+u,"#fffaf0");dot(x+i+1,48+u,sage)}bloom(x+(n?2:3),46+u);if(n){bloom(x+3,39,"#f6cdd2");dot(x+1,38,sage);dot(x+2,40,sage);dot(x+4,41,sage)}}});
+  /* torso */
+  box(18,18,12,16,floral?cream:main);box(18,18,12,2,p.skin);
+  if(floral){box(21,21,6,7,"#c9cfa4");for(let i=0;i<5;i++){dot(21+i+(i>2?0:0),22+i,sage,.9);dot(26-i,22+i,sage,.9)}box(18,28,12,2,sage)}
+  else{box(18,28,12,2,trim);box(23,20,2,8,trim);if(p.outfit==="medic"){dot(20,23,"#d98a94");dot(19,23,"#d98a94");dot(21,23,"#d98a94");dot(20,22,"#d98a94");dot(20,24,"#d98a94")}}
+  /* skirt with ragged petal hem */
+  for(let x=15;x<33;x++){const long=p.outfit==="church"||p.outfit==="moon"?10:0,end=37+Math.floor(rnd(x*7)*4)+long;
+    for(let y=29;y<end;y++)dot(x,y,floral?(y<33?"#eab4b6":y<36?"#f3cbca":"#f8e0da"):main,(x<17?1.05:x>29?.86:1)*(x%3===0?.95:1.02));
+    if(floral)dot(x,end-1,"#fdf1e8");else dot(x,end-1,trim)}
+  /* arms */
+  [[13,0],[30,1]].forEach(([x,n])=>{box(x,18,5,17,p.skin,n?.94:1);
+    if(floral){box(x,18,5,2,"#f7dcd8");[[1,23],[2,24],[3,25],[3,26],[2,27],[1,28],[1,29],[2,30],[3,31],[4,30],[0,27]].forEach(([a,b],i)=>dot(x+a,b,sage,i%3?1:1.18));bloom(x+(n?2:2),26);bloom(x+(n?3:1),31,"#fbeee4")}
+    else{box(x,18,5,p.outfit==="pajamas"||p.outfit==="church"?8:14,main,n?.9:1);box(x,p.outfit==="pajamas"||p.outfit==="church"?25:31,5,1,trim)}});
+  if(p.outfit==="winter"){box(15,18,18,3,"#ffffff");box(12,20,2,20,main,.8);box(34,20,2,20,main,.8)}
+  /* head, with a shaded side face for depth */
+  if(p.ears)for(const[x,d]of[[14,-1],[32,1]]){box(x,10,2,4,p.skin,.95);dot(x+(d>0?1:0),9,p.skin)}
+  box(16,2,16,16,p.skin);
+  /* hair cap and fringe */
+  box(16,1,16,6,p.hair,1.04);box(17,0,14,1,p.hair,1.15);
+  [4,3,2,1,1,2,1,0,1,2,1,1,2,2,3,4].forEach((n,i)=>box(16+i,7,1,n,p.hair,i%3?1:.9));
+  const lock=p.style==="short"?12:p.style==="bun"?9:p.style==="long"?22:14;
+  for(const x of[15,30]){box(x,5,3,lock,p.hair,x<20?1.02:.9);dot(x+1,5+lock,p.hair,.9)}
+  if(p.style==="braids")for(const x of[15,30])for(let i=0;i<12;i++){box(x+(i%4<2?0:1),19+i,2,1,p.hair,i%2?1.12:.82);if(i===11)bloom(x+1,31)}
+  /* face */
+  for(const x of[18,26]){box(x,10,4,1,p.hair,.62);
+    if(blink)box(x,13,4,1,"#5a4038");
+    else{box(x,11,4,3,p.eyes);const inner=x<24?x+2:x;box(x<24?x:x+2,11,2,3,"#f8f1ea");box(inner,11,2,1,p.eyes,.55);box(inner,13,2,1,p.eyes,1.22);dot(inner,11,"#ffffff")}}
+  for(const x of[17,18,29,30])dot(x,14,"#ec9e9e");
+  if(p.freckles)for(const[x,y]of[[20,14],[22,15],[25,15],[27,14]])dot(x,y,p.skin,.78);
+  box(23,15,2,1,"#c5777a");dot(23,14,p.skin,.93);
+  if(p.crown){for(let x=15;x<33;x++){dot(x,4+(rnd(x*3)>.5),sage,x%2?1.15:.95);if(rnd(x*5)>.6)dot(x,3,sage,1.25)}
+    [[17,4,"#fbeee4"],[21,3,"#efb4be"],[25,3,"#f6cdd2"],[29,4,"#fbeee4"]].forEach(([x,y,col])=>bloom(x,y,col))}
+  return sprites[key]=c}
+const wingCache={};
+function wingSprite(col){if(wingCache[col])return wingCache[col];
+  const c=document.createElement("canvas");c.width=20;c.height=32;const q=c.getContext("2d");
+  const inside=(x,y)=>((x-10)/11)**2+((y-9-(10-x)*.45)/7.5)**2<=1||((x-7)/8)**2+((y-22)/8)**2<=1;
+  for(let y=0;y<32;y++)for(let x=0;x<20;x++){if(!inside(x,y))continue;
+    const edge=!inside(x+1,y)||!inside(x,y-1)||!inside(x,y+1),vein=Math.abs(y-17+x*.6)<.6||Math.abs(y-18-x*.45)<.6;
+    q.fillStyle=edge?((x+y)%3?"#fdf3fa":shade(col,1.02)):shade(col,(vein?.86:(x+y)%4<2?1.12:1)*(1+(rnd(x*13+y*29)-.5)*.1));
+    q.globalAlpha=edge?.97:.86;q.fillRect(x,y,1,1)}
+  return wingCache[col]=c}
+function drawFairy(x,y,t,walk){const p=profile(),S3=3.7,b=Math.sin(t*(walk?10:2.2))*(walk?3:1.6),pose=walk?(Math.sin(t*10)>0?1:2):0;
+  E(x,y+4,42,11,"#4a3b4733");
+  const glow=g.createRadialGradient(x,y-85,10,x,y-85,110);glow.addColorStop(0,"rgba(255,236,200,.32)");glow.addColorStop(1,"rgba(255,236,200,0)");g.fillStyle=glow;g.fillRect(x-110,y-195,220,220);
+  g.save();g.translate(x,y+b-4);g.imageSmoothingEnabled=false;
+  const f=.86+Math.sin(t*(walk?12:3.2))*.14;for(const d of[-1,1]){g.save();g.scale(d*f,1);g.drawImage(wingSprite(p.wings),9,-176,20*4.3,32*4.3);g.restore()}
+  g.drawImage(sprite(p,(t%4)<.13,pose),-24*S3,-57*S3,48*S3,60*S3);g.restore();
+  for(let i=0;i<5;i++){const a=t*.7+i*1.26;C(x+Math.cos(a)*(52+i*4),y-80+Math.sin(a*1.6)*55,1.4+Math.sin(t*4+i),"rgba(255,246,210,.95)")}}
+const PETS={cat:["Cat","#f3c9a0",1],bunny:["Bunny","#f6eee8",2],fox:["Fox","#eeae84",3],dog:["Puppy","#d9bb96",4],owl:["Owl","#bfa58f",5],mush:["Mushroom sprite","#e9a9b4",6],dragon:["Baby dragon","#a9cdb4",8],sprite:["Tiny fairy","#d3c5ec",10]};
+function drawPet(k,x,y,t){const c=PETS[k][1],b=Math.sin(t*3)*2;E(x,y+3,24,6,"#4a3b4722");E(x,y-16+b,23,18,c);C(x+10,y-36+b,16,c);
+  if(k==="bunny")for(const d of[3,17])E(x+d,y-58+b,5,17,c);else if(k!=="mush"&&k!=="sprite")for(const d of[0,20]){g.fillStyle=c;g.beginPath();g.moveTo(x+d-6,y-44+b);g.lineTo(x+d,y-60+b);g.lineTo(x+d+7,y-44+b);g.fill()}
+  if(k==="mush")E(x+10,y-46+b,26,13,"#d98a9a");if(k==="dragon"||k==="sprite")E(x-16,y-34+b,16,9,"#ffffffaa",-.6);if(k==="fox")E(x-27,y-20,14,8,"#fbf1df",.5);
+  C(x+5,y-38+b,2.6,"#4a3b47");C(x+17,y-38+b,2.6,"#4a3b47")}
+function frame(ms){const t=ms/1000,p=profile(),room=ROOMS[p.room]?p.room:"bedroom",[wall,floor]=ROOMS[room][1];
+  g.clearRect(0,0,W,H);
+  if(room==="garden"){sky(0,0,W,360,t);for(let i=0;i<6;i++)E(i*170,370,140,80,i%2?"#c3dbac":"#b4d0a0");R(0,370,W,230,floor,0)}
+  else{g.fillStyle=wall;g.fillRect(0,0,W,360);for(let i=0;i<60;i++)C((i%12)*70+((i/12|0)%2)*35+10,30+(i/12|0)*65,4,"#ffffff80");g.fillStyle=floor;g.fillRect(0,360,W,240);g.strokeStyle="#8f6a5533";g.lineWidth=2;for(let i=0;i<9;i++){g.beginPath();g.moveTo(i*100,360);g.lineTo(i*135-140,600);g.stroke()}R(0,352,W,14,"#c9a27e",2);E(400,500,190,62,"#f8e1e6cc")}
+  g.drawImage(paper,0,0);
+  for(let i=0;i<11;i++){const x=i*80,y=22+Math.sin(i*1.7)*10;g.strokeStyle="#8f6a5566";g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+40,y+28,x+80,22+Math.sin((i+1)*1.7)*10);g.stroke();C(x,y+4,8+Math.sin(t*3+i)*2,"rgba(255,230,150,.45)");C(x,y+4,3.5,"#ffe9a6")}
+  const dx=fairy.tx-fairy.x,dy=fairy.ty-fairy.y,d=Math.hypot(dx,dy),walk=d>3;if(walk){fairy.x+=dx/d*3.2;fairy.y+=dy/d*3.2}
+  const items=Object.keys(DEF[room]).map(k=>({k,at:spot(room,k)}));
+  items.map(i=>({y:i.k==="window"?0:i.at[1],f:()=>DRAW[i.k](i.at[0],i.at[1],t)})).concat([{y:fairy.y,f:()=>drawFairy(fairy.x,fairy.y,t,walk)}],PETS[p.pet]?[{y:fairy.y+8,f:()=>drawPet(p.pet,fairy.x+100,fairy.y+8,t)}]:[]).sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  const fl=1+areaToday("calm")*4;for(let i=0;i<fl;i++){const x=(rnd(i)*W+t*22*(i%2?1:-1)%W+W*9)%W,y=130+rnd(i+5)*260+Math.sin(t*2+i)*26,f=Math.abs(Math.sin(t*9+i));for(const s of[-1,1])E(x+s*7*f,y,8*f+1,9,bookColors[i%6],s*.5);R(x-1,y-6,3,13,"#8f6a55",1)}
+  for(let i=0;i<areaToday("talk")*2;i++){const x=(t*45+i*230)%900-50,y=80+i*25+Math.sin(t*3+i)*12;E(x,y,13,9,"#a8c9e0");C(x+10,y-5,7,"#a8c9e0");E(x-3,y-3,9,5,"#fff",Math.sin(t*8))}
+  const sp=18+areaToday("move")*15+areaToday("faith")*6;for(let i=0;i<sp;i++)C((rnd(i+60)*W+Math.sin(t*.5+i)*20),(rnd(i+80)*H-t*9%H+H)%H,1.5+Math.sin(t*3+i),"rgba(255,240,180,.85)");
+  if(decor){g.setLineDash([7,6]);g.strokeStyle="#8d6fc0";g.lineWidth=2.5;items.forEach(i=>{g.beginPath();g.arc(i.at[0],i.at[1],46,0,7);g.stroke()});g.setLineDash([])}
+}
+function loop(ms){if(!document.hidden)frame(ms);if(!matchMedia("(prefers-reduced-motion: reduce)").matches)requestAnimationFrame(loop);else setTimeout(()=>requestAnimationFrame(loop),400)}
+function size(){const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+cv.onpointerdown=e=>{const[x,y]=pt(e),room=profile().room;if(decor){drag=Object.keys(DEF[room]).find(k=>{const[a,b]=spot(room,k);return Math.hypot(a-x,b-y)<60});if(drag)cv.setPointerCapture(e.pointerId)}else{fairy.tx=Math.max(50,Math.min(W-90,x));fairy.ty=Math.max(380,Math.min(H-20,y))}};
+cv.onpointermove=e=>{if(!drag)return;const[x,y]=pt(e),room=profile().room,p=S.profile=profile();p.layout={...p.layout,[room]:{...p.layout[room],[drag]:[Math.round(Math.max(40,Math.min(760,x))),Math.round(Math.max(90,Math.min(560,y)))]}}};
+cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;persist("profile")}};
+
+/* ---------- panels ---------- */
+let tab="today",sub="",selDay=today(),month=today().slice(0,7),draft={},pageDraft={},selPin=null;
+const TABS=[["today","🌼","Today"],["plan","📅","Planner"],["book","📖","Spellbook"],["study","🕯️","Study"],["pray","🙏","Prayer"],["tree","🌳","Vision"],["shelf","📚","Books"],["gold","💎","Treasure"],["me","🧚","Me"]];
+const card=(title,body)=>`<div class="card">${title?`<h2>${title}</h2>`:""}${body}</div>`;
+const btn=(act,label,arg="",cls="")=>`<button type="button" class="${cls}" data-a="${act}" data-v="${esc(arg)}">${label}</button>`;
+const opts=(o,sel)=>o.map(([v,l])=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(l)}</option>`).join("");
+const form=(name,body,label)=>`<form data-f="${name}" class="row">${body}<button class="main">${label}</button></form>`;
+const inp=(n,ph,extra="")=>`<input name="${n}" id="f-${n}" placeholder="${ph}" aria-label="${ph}" class="grow" ${extra}>`;
+const TYPES=["Task","Homework","Study","Appointment","Prayer","Workout","Meal","Medicine","Exam"];
+const occurs=(k,d)=>k.date===d||(k.repeat==="daily"&&d>=k.date)||(k.repeat==="weekly"&&d>=k.date&&parse(d).getDay()===parse(k.date).getDay());
+const tasksOn=d=>all("task").filter(k=>occurs(k,d)).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+const taskRow=(k,d)=>{const done=(k.done||[]).includes(d);return `<div class="item ${done?"done":""}">${btn("tick",done?"✓":"",k.id+"|"+d,"tick")}<div class="grow"><div class="name">${esc(k.title)}</div><small>${esc([k.time,k.type,k.repeat!=="none"&&k.repeat].filter(Boolean).join(" · "))}</small></div>${btn("del","✕",k.id)}</div>`};
+const exams=()=>all("task").filter(k=>k.type==="Exam"&&k.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
+const STARTERS=[["Drink water","water"],["Study","study"],["Read","read"],["Prayer","faith"],["Journal","journal"],["Move my body","move"],["Meditate","calm"],["Sleep well","sleep"]];
+let timer={end:0,left:0};
+const V={
+today(){const p=profile(),h=all("habit"),x=day(today()),ex=exams()[0];
+ let out=card(`${new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening"}${p.name?", "+esc(p.name):""}`,
+  `<small>${nice(today())} · ${dayXP(x)} XP today${ex?` · ${esc(ex.title)} in ${Math.round((parse(ex.date)-parse(today()))/864e5)} days`:""}</small>`);
+ out+=card("Habits",(h.length?h.map(a=>{const done=!!x.ev[`h:${a.id}:${a.area}`];return `<div class="item ${done?"done":""}">${btn("habit",done?"✓":AREAS[a.area][1],a.id,"tick")}<div class="grow"><div class="name">${esc(a.title)}</div><small>${AREAS[a.area][2]} · ${streak(a.id)} day streak</small></div>${btn("del","✕",a.id)}</div>`}).join(""):`<p class="note">Your world is waiting for its first habit. Add your own, or start with eight gentle ones.</p>${btn("starters","Plant starter habits","","main")}`)+form("habit",inp("title","New habit","required maxlength=60")+`<select name="area" aria-label="What it grows">${opts(Object.entries(AREAS).map(([k,v])=>[k,v[1]+" "+v[2]]),"water")}</select>`,"Add"));
+ const ts=tasksOn(today());out+=card("Today's plans",(ts.map(k=>taskRow(k,today())).join("")||`<p class="note">Nothing planned yet.</p>`)+btn("go","Open planner","plan"));
+ out+=card("Goals",all("goal").map(q=>{const n=q.steps.filter(s=>s.done).length;return `<div class="stack"><div class="row"><h3 class="grow">${esc(q.title)}</h3><small>${n}/${q.steps.length}</small>${btn("del","✕",q.id)}</div><div class="bar"><i style="width:${q.steps.length?n/q.steps.length*100:0}%"></i></div>${q.steps.map((s,i)=>btn("step",(s.done?"✓ ":"○ ")+esc(s.title),q.id+"|"+i,s.done?"on":"")).join("")}</div>`}).join("")+form("goal",inp("title","Goal","required maxlength=80")+inp("steps","Steps, separated by commas","required"),"Add goal"));
+ return out},
+plan(){const view=sub||"day";let out=`<div class="row">${["day","week","month"].map(v=>btn("sub",v[0].toUpperCase()+v.slice(1),v,view===v?"on":"")).join("")}</div>`;
+ if(view==="month"){const first=parse(month+"-01"),n=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  out+=card("",`<div class="row">${btn("month","‹",-1)}<h2 class="grow">${first.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</h2>${btn("month","›",1)}</div><div class="cal">${"SMTWTFS".split("").map(c=>`<small>${c}</small>`).join("")}${"<i></i>".repeat(first.getDay())}${Array.from({length:n},(_,i)=>{const d=month+"-"+pad2(i+1);return btn("pick",i+1,d,(d===selDay?"on ":"")+(tasksOn(d).length?"has":""))}).join("")}</div>`)}
+ const days=view==="week"?Array.from({length:7},(_,i)=>addDays(selDay,i)):[selDay];
+ if(view==="day")out+=`<div class="row">${btn("shift","‹ Day before",-1)}<input type="date" id="pickdate" aria-label="Date" value="${selDay}">${btn("shift","Day after ›",1)}</div>`;
+ out+=coachCard();
+ out+=days.map(d=>card(nice(d),tasksOn(d).map(k=>taskRow(k,d)).join("")||`<p class="note">Free and open.</p>`)).join("");
+ out+=card("Add to planner",form("task",inp("title","What is it?","required maxlength=100")+`<select name="type" aria-label="Type">${opts(TYPES.map(a=>[a,a]),"Task")}</select><input type="date" name="date" aria-label="Date" value="${selDay}" required><input type="time" name="time" aria-label="Time"><select name="repeat" aria-label="Repeat">${opts([["none","Once"],["daily","Daily"],["weekly","Weekly"]],"none")}</select>`,"Add"));
+ out+=card("Exam countdown",exams().map(k=>`<div class="item"><b class="grow">${esc(k.title)}</b><span>${Math.round((parse(k.date)-parse(today()))/864e5)} days</span></div>`).join("")||`<p class="note">Add something with the type Exam.</p>`);return out},
+book(){const kinds=["Reflection","Gratitude","Prayer","Dream","Letter to future me","Manifestation","Memory"],es=all("journal").reverse(),m=["😊","😌","🥱","😟","😢"];
+ draft.mood=draft.mood||"😌";
+ return card("A new page",`<form data-f="journal" class="stack"><select name="kind" id="j-kind" aria-label="Kind of page">${opts(kinds.map(a=>[a,a]),draft.kind||"Reflection")}</select><div class="row">${m.map(x=>btn("mood",x,x,draft.mood===x?"on":"")).join("")}</div>
+ <div class="row">${["energy","stress","sleep"].map(n=>`<label class="grow">${n[0].toUpperCase()+n.slice(1)} <select name="${n}" id="j-${n}">${opts([["","–"],["1","Low"],["2","Okay"],["3","High"]],draft[n]||"")}</select></label>`).join("")}</div>
+ <textarea name="body" id="j-body" placeholder="Dear spellbook…" aria-label="Journal text" maxlength="20000">${esc(draft.body||"")}</textarea>
+ <div class="row"><small class="grow">Draw with finger or Apple Pencil</small>${["#4a3b47","#d9798f","#7ca06b","#6c9fc4","#9a82c9"].map((c,i)=>`<button type="button" class="tick" data-a="pen" data-v="${c}" aria-label="Pen colour ${i+1}" style="background:${c}"></button>`).join("")}${btn("wipe","Clear drawing")}</div><canvas id="pad" width="800" height="340"></canvas><button class="main">Keep this page</button></form>`)+
+ es.map(e=>card("",`<div class="row"><b class="grow">${e.mood} ${esc(e.kind)} · ${nice(e.date)}</b>${btn("del","✕",e.id)}</div>${e.body?`<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">${esc(e.body)}</p>`:""}${e.ink?.length?`<canvas class="ink" data-v="${e.id}" width="800" height="340" style="width:100%;background:#fffdf8;border-radius:12px"></canvas>`:""}`)).join("")},
+study(){const subs=all("subject"),cur=subs.find(s=>s.id===sub),p=profile();
+ let out=card("Focus candle",`<div class="timer" id="clock">${clockText()}</div><div class="row">${timer.end?btn("pause","Pause","","main"):btn("start",timer.left?"Resume":"Start focusing","","main")}${btn("reset","Reset")}<select id="focus" aria-label="Minutes">${opts([15,25,45,50].map(n=>[String(n),n+" min"]),String(p.focus))}</select></div><small>${countToday("p")} sessions finished today. Keep this page open while you focus.</small>`);
+ if(cur){const due=cur.cards.filter(c=>c.next<=today()),c=due[0];
+  out+=card(esc(cur.name),btn("sub","‹ All subjects","")+`<h3>Review (${due.length} due)</h3>${c?`<div class="card" style="text-align:center"><b style="font-size:19px">${esc(c.f)}</b>${draft.flip?`<p>${esc(c.b)}</p><div class="row">${btn("grade","Again",0)}${btn("grade","Good",1,"on")}${btn("grade","Easy",2)}</div>`:btn("flip","Show answer","","main")}</div>`:`<p class="note">All caught up.</p>`}
+  ${form("card",inp("f","Question","required maxlength=300")+inp("b","Answer","required maxlength=1000"),"Add card")}
+  <h3>Lecture notes and past papers</h3><textarea id="notes" aria-label="Notes" maxlength="40000" placeholder="Notes for this subject">${esc(cur.notes||"")}</textarea>${btn("notes","Save notes","","main")}${btn("del","Delete subject",cur.id)}`)}
+ else out+=card("Subjects",subs.map(s=>`<div class="item"><b class="grow">${esc(s.name)}</b><small>${s.cards.filter(c=>c.next<=today()).length} due</small>${btn("sub","Open",s.id)}</div>`).join("")+form("subject",inp("name","Subject or clinical rotation","required maxlength=60"),"Add"))+card("Note",`<small>Never write details that could identify a patient.</small>`);
+ return out},
+tree(){const pins=all("pin"),s=pins.find(p=>p.id===selPin);
+ return card("Vision tree",form("quote",inp("text","A dream, quote or goal","required maxlength=140"),"Pin it")+`<label>Add a picture <input type="file" id="photo" accept="image/*"></label>
+ <div class="tree" id="tree"><canvas id="leaves" width="600" height="520"></canvas>${pins.map(p=>`<div class="pin ${p.id===selPin?"sel":""}" data-pin="${p.id}" style="left:${p.x}%;top:${p.y}px;width:${p.w}px;transform:rotate(${p.r}deg)">${p.img?`<img src="${esc(p.img)}" alt="">`:""}${p.text||p.done?`<p>${p.done?"🌸 ":""}${esc(p.text||"")}</p>`:""}</div>`).join("")}</div>
+ ${s?`<div class="row">${btn("pin","Smaller","s")}${btn("pin","Bigger","b")}${btn("pin","Turn","r")}${btn("pin","To front","f")}${btn("pin",s.done?"Not yet":"It came true","d","main")}${btn("del","Remove",s.id)}</div>`:`<small>Drag pins to arrange them. Tap one to resize, turn or mark it as come true.</small>`}`)},
+shelf(){const bs=all("book"),sel=bs.find(b=>b.id===sub);
+ return card("Magic bookshelf",`<div class="books">${bs.filter(b=>b.status==="done").map((b,i)=>`<button class="spine" data-a="sub" data-v="${b.id}" style="background:${bookColors[i%6]};${b.rating>4?"box-shadow:0 0 14px #f4c95d":""}">${esc(b.title)}</button>`).join("")||"<small>Finished books appear here.</small>"}</div>`+form("book",inp("title","Book title","required maxlength=100")+`<select name="status" aria-label="Shelf">${opts([["reading","Reading"],["wish","Wishlist"],["done","Finished"]],"reading")}</select>`,"Add"))+
+ (sel?[sel]:bs.filter(b=>b.status!=="done")).map(b=>card(esc(b.title),`<form data-f="bookedit" data-id="${b.id}" class="stack"><div class="row"><select name="status" aria-label="Status">${opts([["reading","Reading"],["wish","Wishlist"],["done","Finished"]],b.status)}</select><input name="genre" aria-label="Genre" placeholder="Genre" class="grow" value="${esc(b.genre||"")}"><label>Progress % <input type="number" name="progress" min="0" max="100" value="${b.progress||0}"></label><select name="rating" aria-label="Rating">${opts([0,1,2,3,4,5].map(n=>[String(n),n?"★".repeat(n):"No rating"]),String(b.rating||0))}</select></div><textarea name="notes" aria-label="Quotes and notes" placeholder="Quotes, highlights and notes">${esc(b.notes||"")}</textarea><div class="row"><button class="main">Save</button>${btn("del","Remove",b.id)}</div></form>`)).join("")},
+gold(){const ms=all("money"),sum=k=>ms.filter(m=>m.kind===k).reduce((a,m)=>a+m.amount,0),mon=today().slice(0,7),f=n=>n.toLocaleString(undefined,{maximumFractionDigits:2});
+ const msum=k=>ms.filter(m=>m.kind===k&&m.date.startsWith(mon)).reduce((a,m)=>a+m.amount,0);
+ return card("Treasure room",`<div class="row"><div class="card grow">💎 Savings<b>${f(sum("saving"))}</b></div><div class="card grow">🧰 Emergency chest<b>${f(sum("emergency"))}</b></div><div class="card grow">🌳 Investments<b>${f(sum("invest"))}</b></div></div><small>This month: ${f(msum("income"))} in, ${f(msum("expense")+msum("sub"))} out</small>`+
+ form("money",`<select name="kind" aria-label="Kind">${opts([["expense","Expense"],["income","Income"],["saving","Savings"],["emergency","Emergency fund"],["invest","Investment"],["sub","Subscription"]],"expense")}</select>`+inp("amount","Amount",'type="number" step="0.01" min="0.01" required inputmode="decimal"')+inp("label","What for?","required maxlength=60"),"Record"))+
+ card("Savings goals and wishlist",all("wish").map(w=>`<div class="stack"><div class="row"><b class="grow">${esc(w.title)}</b><small>${f(sum("saving"))} of ${f(w.target)}</small>${btn("del","✕",w.id)}</div><div class="bar"><i style="width:${Math.min(100,sum("saving")/w.target*100)}%"></i></div></div>`).join("")+form("wish",inp("title","Wish","required maxlength=60")+inp("target","Price",'type="number" min="1" required'),"Add"))+
+ card("Coins",ms.slice().reverse().slice(0,40).map(m=>`<div class="item"><div class="grow">${esc(m.label)}<br><small>${esc(m.kind)} · ${nice(m.date)}</small></div><b>${m.kind==="expense"||m.kind==="sub"?"−":"+"}${f(m.amount)}</b>${btn("del","✕",m.id)}</div>`).join("")||`<p class="note">No coins recorded yet.</p>`)},
+me(){const p=profile(),n=level().n,sw=(k,cs)=>`<div class="row"><small style="width:52px">${k}</small>${cs.map((c,i)=>`<button type="button" class="tick ${p[k]===c?"on":""}" data-a="set" data-v="${k}|${c}" aria-label="${k} colour ${i+1}" style="background:${c};${p[k]===c?"border:4px solid var(--ink)":""}"></button>`).join("")}</div>`;
+ const flowers=[...new Set(Object.values(AREAS).map(a=>a[0]))].map(name=>{const c=all("day").reduce((t,x)=>t+Object.keys(x.ev).filter(k=>k[0]==="h"&&AREAS[k.split(":")[2]]?.[0]===name).length,0);return `<div class="item"><span style="font-size:${18+Math.min(22,c)}px">${c>14?"🌸":c>4?"🌷":c?"🌿":"🌱"}</span><b class="grow">${name}</b><small>${c} blooms of care</small></div>`}).join("");
+ return card("My fairy",`<input id="name" aria-label="Your name" placeholder="Your name" maxlength="30" value="${esc(p.name)}">`+sw("skin",["#fbe0cc","#f2cdb0","#d9a47e","#b77e58","#8a5a3e","#5e3d2c"])+sw("hair",["#2f2430","#8a5a44","#a58066","#c98d5c","#efd28f","#e9a9b4","#b9a3e3"])+sw("eyes",["#4f3b30","#737f52","#5b7f6a","#5f86ad","#8a6bae"])+sw("wings",["#cfc0ea","#bfe3ef","#f6c3d3","#cfe8c4","#f7e2a0"])+`<div class="row">${["long","short","bun","braids"].map(s=>btn("set",s,"style|"+s,p.style===s?"on":"")).join("")}${["freckles","ears","crown"].map(k=>btn("toggle",(k==="ears"?"elf ears":k==="crown"?"flower crown":k),k,p[k]?"on":"")).join("")}</div>`)+
+ card("Wardrobe",`<div class="row">${Object.entries(OUTFITS).map(([k,o])=>`<button data-a="set" data-v="outfit|${k}" class="${p.outfit===k?"on":""}" ${n<o[3]?"disabled":""}>${o[0]}${n<o[3]?" · level "+o[3]:""}</button>`).join("")}</div>${btn("saveoutfit","Save this outfit")}<div class="row">${p.saved.map((o,i)=>btn("wear","Saved look "+(i+1),i)).join("")}</div>`)+
+ card("Pets",`<div class="row">${Object.entries(PETS).map(([k,o])=>`<button data-a="set" data-v="pet|${p.pet===k?"":k}" class="${p.pet===k?"on":""}" ${n<o[2]?"disabled":""}>${o[0]}${n<o[2]?" · level "+o[2]:""}</button>`).join("")}</div>${p.pet?btn("petme","Pet your companion"):""}`)+
+ card("Growth garden",flowers)+
+ card("Settings",`<div class="row">${btn("toggle",p.sound?"Sounds on":"Sounds off","sound",p.sound?"on":"")}${dl?btn("export","Export backup","","main"):""}</div><label>Restore a backup <input type="file" id="restore" accept=".json,application/json"></label><small>Your entries are saved ${mode==="cloud"?"privately to your own account":"on this device"}.</small>`)}
+};
+function header(){const l=level();$("#lvl").textContent=`Level ${l.n} · ${l.x} / ${l.need} XP`;$("#xpbar").style.width=l.x/l.need*100+"%"}
+function render(){if(!ready)return;header();
+ $("#panel").innerHTML=V[tab]();
+ $("#nav").innerHTML=TABS.map(([k,i,l])=>`<button data-a="go" data-v="${k}" class="${tab===k?"on":""}"><span>${i}</span>${l}</button>`).join("");
+ $("#rooms").innerHTML=Object.entries(ROOMS).map(([k,r])=>btn("room",r[0],k,profile().room===k?"on":"")).join("")+btn("decor",decor?"Done decorating":"Move furniture","",decor?"main":"");
+ if(tab==="book")wirePad();if(tab==="tree")wireTree();
+}
+/* drawing */
+let pen="#4a3b47";
+function ink(c,strokes){const x=c.getContext("2d");x.clearRect(0,0,800,340);x.lineCap=x.lineJoin="round";for(const s of strokes||[]){x.strokeStyle=s.c;for(let i=3;i<s.p.length;i+=3){x.lineWidth=s.p[i+2]/10;x.beginPath();x.moveTo(s.p[i-3],s.p[i-2]);x.lineTo(s.p[i],s.p[i+1]);x.stroke()}}}
+function wirePad(){document.querySelectorAll("canvas.ink").forEach(c=>ink(c,S[c.dataset.v]?.ink));const c=$("#pad");draft.ink=draft.ink||[];ink(c,draft.ink);let s=null;
+ const add=e=>{const r=c.getBoundingClientRect(),w=e.pointerType==="pen"?1+(e.pressure||.5)*6:4;s.p.push(Math.round((e.clientX-r.left)*800/r.width),Math.round((e.clientY-r.top)*340/r.height),Math.round(w*10))};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);s={c:pen,p:[]};draft.ink.push(s);draft.dirty=true;add(e)};
+ c.onpointermove=e=>{if(s){add(e);ink(c,draft.ink)}};c.onpointerup=c.onpointercancel=()=>s=null}
+/* vision board */
+function wireTree(){const c=$("#leaves").getContext("2d");c.fillStyle="#c9a27e66";c.fillRect(280,200,40,320);const done=all("pin").filter(p=>p.done).length;for(let i=0;i<60;i++){c.fillStyle="#aecb9b55";c.beginPath();c.arc(300+(rnd(i)-.5)*440,180+(rnd(i+9)-.5)*270,28,0,7);c.fill()}for(let i=0;i<done*9;i++){c.fillStyle=i%3?"#f3a9c0":"#f4cf63";c.beginPath();c.arc(300+(rnd(i+3)-.5)*440,180+(rnd(i+33)-.5)*280,6,0,7);c.fill()}
+ const box=$("#tree");let d=null;
+ box.onpointerdown=e=>{const el=e.target.closest(".pin");if(!el)return;const id=el.dataset.pin;d={id,el,x:e.clientX,y:e.clientY,ox:S[id].x,oy:S[id].y,moved:false};box.setPointerCapture(e.pointerId)};
+ box.onpointermove=e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)>5)d.moved=true;d.nx=Math.max(0,Math.min(75,d.ox+dx/box.clientWidth*100));d.ny=Math.max(10,Math.min(430,d.oy+dy));if(d.moved){d.el.style.left=d.nx+"%";d.el.style.top=d.ny+"px"}};
+ box.onpointerup=()=>{if(!d)return;if(d.moved&&S[d.id])put(d.id,{...S[d.id],x:d.nx,y:d.ny});selPin=d.id;d=null;render()}}
+const addPin=o=>{const id="pin-"+uid(),n=all("pin").length;selPin=id;put(id,{t:"pin",at:Date.now(),x:5+n*17%65,y:25+n*83%380,w:150,r:n%2?4:-4,...o})};
+async function photo(file){try{const img=await createImageBitmap(file),k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  if(mode==="local"){addPin({img:c.toDataURL("image/jpeg",.6)})}else{if(!assets)return toast("Picture uploads are not available in this view.");const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.8));const a=await assets.upload(blob);addPin({img:"/_blob/"+a.id,asset:a.id})}render()}catch(e){toast("That picture could not be added. Try a JPEG or PNG.")}}
+/* focus timer */
+const secs=()=>timer.end?Math.max(0,Math.round((timer.end-Date.now())/1000)):timer.left||profile().focus*60;
+function clockText(){const s=secs();return pad2(s/60|0)+":"+pad2(s%60)}
+setInterval(()=>{if(!ready||!timer.end)return;if(secs()<=0){timer={end:0,left:0};mark("p:"+uid());toast("✨ Focus session finished. Stretch and have some water.");render()}else{const c=$("#clock");if(c)c.textContent=clockText()}},500);
+
+/* ---------- vision coach: turns vision tree pins into planner steps ---------- */
+let sample=null,busy=false,coachError="",seeImages=null;
+const STEP_TYPES=["Task","Homework","Study","Appointment","Prayer","Workout","Meal"];
+async function startCoach(){try{sample=await window.claude?.use?.("sample")||null;if(sample){seeImages=(await sample.limits().catch(()=>null))?.images||null}}catch(e){sample=null}if(ready&&(tab==="plan"||tab==="pray"))refresh()}
+async function pinImage(src){const im=new Image();im.src=src;await im.decode();const k=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.8))}
+function coachCard(){const saved=S.coach||{t:"coach",goals:[],about:""},pins=all("pin");
+  let body=`<small>Claude reads your vision tree, habits and exam dates, then suggests small steps. Your journal and money entries are not sent. This uses your Claude usage.</small>`;
+  if(!sample)body+=`<p class="note">The vision coach is not available in this view. It only works in the FairyLife app inside Claude.</p>`;
+  else if(!pins.length)body+=`<p class="note">Pin a dream or a picture to your vision tree first.</p>${btn("go","Open vision tree","tree","main")}`;
+  else body+=`<textarea id="about" aria-label="About your days" maxlength="600" style="min-height:70px" placeholder="Optional: your free hours, deadlines, what feels hard">${esc(saved.about||"")}</textarea>${busy?`<button type="button" disabled>Reading your vision tree… this can take a minute</button>`:btn("coach",saved.goals.length?"Read my vision board again":"Plan from my vision board","","main")}`;
+  if(coachError)body+=`<p class="note" role="alert">${esc(coachError)}</p>`;
+  saved.goals.forEach((q,i)=>{body+=`<h3>${esc(q.goal)}</h3>`+q.steps.map((s,j)=>`<div class="item"><div class="grow">${esc(s.title)}<br><small>${esc([s.repeat==="none"?nice(addDays(today(),s.days)):s.repeat+" from "+nice(addDays(today(),s.days)),s.time,s.type].filter(Boolean).join(" · "))}</small></div>${s.added?`<small>Added ✓</small>`:btn("addstep","Add",i+"|"+j)}</div>`).join("")});
+  if(saved.goals.some(q=>q.steps.some(s=>!s.added)))body+=btn("addall","Add all to planner");
+  return card("Vision coach",body)}
+async function runCoach(){
+  if(busy||!sample)return;busy=true;coachError="";const about=$("#about")?.value.trim()||"";render();
+  try{
+    const pins=all("pin").filter(p=>!p.done).slice(-30),images=[];
+    if(seeImages)for(const p of pins.filter(p=>p.img).slice(-seeImages.maxCount)){try{images.push(await pinImage(p.img))}catch(e){}}
+    const words=pins.map(p=>p.text).filter(Boolean);
+    if(!words.length&&!images.length)throw{code:"nothing"};
+    const prompt=`You are a kind, practical planning coach inside a planner app. Read this person's vision board and suggest how to work toward it.
+Today is ${today()}.
+Vision board text: ${JSON.stringify(words)}
+${images.length?`${images.length} vision board pictures are attached. Read what goals they suggest. Do not identify anyone in them.`:""}
+Current habits: ${JSON.stringify(all("habit").map(h=>h.title))}
+Already planned: ${JSON.stringify(all("task").slice(-40).map(k=>[k.title,k.date,k.repeat]))}
+Upcoming exams: ${JSON.stringify(exams().map(k=>[k.title,k.date]))}
+What they say about their days: ${JSON.stringify(about)}
+Rules: pick at most 4 goals. Give each 2 to 4 small concrete steps that take under an hour, with the first one doable within two days. Keep the whole routine realistic and leave time to rest. Do not repeat what is already planned. Never give calorie, weight, fasting or dieting targets, medicine advice, or specific investments. Do not promise outcomes.
+Reply with only JSON like {"goals":[{"goal":"Do well in finals","steps":[{"title":"Make a revision list","type":"Study","days":0,"repeat":"none","time":"17:00"}]}]}
+type is one of ${STEP_TYPES.join(", ")}. days is 0 to 30 from today. repeat is none, daily or weekly. time is HH:MM or empty.`;
+    const r=await sample.json(prompt,{cache:false,...(images.length?{images}:{})});
+    const goals=(Array.isArray(r?.goals)?r.goals:[]).slice(0,4).map(q=>({goal:String(q.goal||"Goal").slice(0,100),steps:(Array.isArray(q.steps)?q.steps:[]).slice(0,4).filter(s=>s&&s.title).map(s=>({title:String(s.title).slice(0,100),type:STEP_TYPES.includes(s.type)?s.type:"Task",days:Math.max(0,Math.min(30,Math.round(Number(s.days))||0)),repeat:["daily","weekly"].includes(s.repeat)?s.repeat:"none",time:/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time)?s.time:""}))})).filter(q=>q.steps.length);
+    if(!goals.length)throw{code:"invalid_json"};
+    put("coach",{t:"coach",about,goals});
+  }catch(e){coachError={nothing:"Add some words or a picture to your vision tree first.",not_granted:"Claude was not allowed, so no plan was made.",rate_limited:"You have reached a usage limit for now. Try again later.",invalid_json:"The plan came back unreadable. Tap the button to try again.",image_rejected:"A picture could not be read. Try removing the newest one."}[e?.code]||"The plan could not be made. Check your connection and try again."}
+  busy=false;render()}
+function addSteps(list){const c=JSON.parse(JSON.stringify(S.coach));let n=0;list(c).forEach(s=>{if(s.added)return;s.added=true;put("task-"+uid(),{t:"task",at:Date.now()+n,title:s.title,type:s.type,date:addDays(today(),s.days),time:s.time,repeat:s.repeat,done:[]});n++});put("coach",c);if(n)toast("🌱 "+(n===1?"Step":n+" steps")+" added to your planner.")}
+
+/* ---------- prayer corner ---------- */
+const PRAY_TOPICS=["Morning","Bedtime","Gratitude","Exams and study","Peace from worry","Healing","Family","Friendship","Strength when tired","Guidance","Forgiveness","Hope","Money worries","Loneliness","Patients and doctors","New beginnings"];
+const VOICES=[["god","To God, simply"],["christian","Christian"],["muslim","Muslim (dua)"]];
+let pray={text:"",about:"",busy:false,error:"",need:"",saved:false};
+async function makePrayer(about){
+  if(pray.busy||!sample)return;const voice=profile().voice||"god";pray={...pray,text:"",about,busy:true,error:"",saved:false};render();$("#prayertext")?.scrollIntoView({block:"center",behavior:"smooth"});
+  const angle=["an image from nature","quiet honesty","thankfulness first","the light of morning or evening","a garden that grows slowly","trust like a child's","a journey on a road","rest and stillness"][Math.random()*8|0];
+  const prompt=`Write one original, heartfelt and beautiful prayer for the person using this app to pray themselves.
+${voice==="christian"?"Write it as a Christian prayer.":voice==="muslim"?"Write it as a Muslim dua in respectful Islamic style, addressed to Allah.":"Address God, without assuming a particular religion."}
+What it is for: ${JSON.stringify(about)}
+Draw gently on ${angle}. Use warm, plain language, 90 to 170 words, first person. Make it specific to what it is for and different from these earlier openings: ${JSON.stringify(all("prayer").slice(-8).map(p=>p.text.slice(0,60)))}
+Rules: compose your own words and do not quote scripture, hymns or published prayers. Do not speak as God or promise an outcome. Never ask for harm to anyone. If the request shows the person may be in danger, may hurt themselves or wants to die, write a short prayer asking to be kept safe and alive, then in plain words urge them to contact emergency services or a trusted person right now and not stay alone. Never write a goodbye or farewell message.
+Reply with only the prayer (and that urging if needed), no title.`;
+  try{const r=await sample(prompt,{cache:false,onText:({text})=>{pray.text=text;const el=$("#prayertext");if(el)el.textContent=text}});pray.text=r.text}
+  catch(e){pray.text=e?.code==="refused"?"":e?.text||"";pray.error={not_granted:"Claude was not allowed, so no prayer was written.",rate_limited:"You have reached a usage limit for now. Try again later.",refused:"That one could not be written. Try wording the need differently."}[e?.code]||"The prayer could not be finished. Check your connection and try again."}
+  pray.busy=false;if(tab==="pray")refresh()}
+V.pray=function(){const voice=profile().voice||"god",kept=all("prayer").reverse(),off=!sample||pray.busy?"disabled":"";
+  const b=(a,l,v="",c="")=>`<button type="button" class="${c}" data-a="${a}" data-v="${esc(v)}" ${off}>${l}</button>`;
+  let out=card("Prayer corner",`<label>Write prayers as <select id="voice">${opts(VOICES,voice)}</select></label>${sample?`<small>Claude writes each new prayer. This uses your Claude usage.</small>`:`<p class="note">New prayers are not available in this view. They are only written in the FairyLife app inside Claude.</p>`}<div class="row">${PRAY_TOPICS.map(x=>b("pray",x,x)).join("")}${b("surprise","Surprise me","","main")}</div>`);
+  out+=card("Pray for a specific need",`<textarea id="need" aria-label="What would you like prayer for?" maxlength="800" style="min-height:90px" placeholder="For example: I have an anatomy exam tomorrow and I can't stop worrying">${esc(pray.need)}</textarea>${b("prayneed","Generate my prayer","","main")}`);
+  if(pray.busy||pray.text||pray.error)out+=card(esc(pray.about.length>60?"Your prayer":pray.about),`<p id="prayertext" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:600 18px/1.7 var(--head)">${esc(pray.text||(pray.busy?"Lighting a candle and writing…":""))}</p>${pray.error?`<p class="note" role="alert">${esc(pray.error)}</p>`:""}${pray.text&&!pray.busy?`<div class="row">${btn("amen","Amen, I prayed","","main")}${pray.saved?`<small>Kept ✓</small>`:btn("keepprayer","Keep this prayer")}${b("pray","Another one",pray.about)}</div>`:""}`);
+  out+=card("Kept prayers",kept.map(p=>`<div class="item"><div class="grow"><b>${esc(p.about.length>60?p.about.slice(0,57)+"…":p.about)}</b><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0">${esc(p.text)}</p><small>${nice(p.date)}</small></div>${btn("del","✕",p.id)}</div>`).join("")||`<p class="note">Prayers you keep will rest here.</p>`);
+  return out};
+
+/* ---------- actions ---------- */
+let arm="";
+const A={
+ go(v){if(tab==="book")pageDraft=draft;tab=v;sub="";draft=v==="book"?pageDraft:{};selPin=null;scrollTo({top:0})},sub(v){sub=v;draft={}},room(v){setP({room:v})},decor(){decor=!decor;if(decor)toast("Drag anything inside a dotted circle.")},
+ habit(id){const h=S[id],k=`h:${id}:${h.area}`,on=!day(today()).ev[k];mark(k,on);if(on){toast(AREAS[h.area][1]+" Lovely. In your cottage, "+AREAS[h.area][2]+".")}},
+ starters(){STARTERS.forEach(([title,area],i)=>put("habit-"+area,{t:"habit",at:Date.now()+i,title,area}))},
+ tick(v){const[id,d]=v.split("|"),k=S[id],done=new Set(k.done||[]);if(done.has(d))done.delete(d);else done.add(d);put(id,{...k,done:[...done].slice(-400)});mark(`t:${id}${d}`,done.has(d),d>today()?today():d)},
+ del(id,el){if(arm!==id){arm=id;el.textContent="Tap again to delete";return false}const a=S[id];del(id);if(a?.asset&&assets)assets.delete(a.asset).catch(()=>{});arm="";if(sub===id)sub=""},
+ step(v){const[id,i]=v.split("|"),q=JSON.parse(JSON.stringify(S[id]));q.steps[i].done=!q.steps[i].done;put(id,q);mark(`g:${id}:${i}`,q.steps[i].done);if(q.steps.every(s=>s.done))toast("🌸 Goal complete! "+q.title)},
+ month(n){const d=parse(month+"-01");d.setMonth(d.getMonth()+Number(n));month=ymd(d).slice(0,7)},pick(d){selDay=d},shift(n){selDay=addDays(selDay,Number(n))},
+ mood(v){draft.mood=v;draft.dirty=true},pen(v){pen=v;return false},wipe(){draft.ink=[];ink($("#pad"),[]);return false},
+ start(){timer={end:Date.now()+secs()*1000,left:0}},pause(){timer={end:0,left:secs()}},reset(){timer={end:0,left:0}},
+ flip(){draft.flip=true},grade(g){const s=JSON.parse(JSON.stringify(S[sub])),c=s.cards.find(c=>c.next<=today());if(!c)return;const n=Number(g);c.gap=n===0?0:n===1?Math.max(1,(c.gap||0)*2):Math.max(3,(c.gap||0)*3);c.next=addDays(today(),c.gap);if(n===0){s.cards.splice(s.cards.indexOf(c),1);s.cards.push(c)}put(sub,s);draft={}},
+ notes(){put(sub,{...S[sub],notes:$("#notes").value});toast("Notes saved.")},
+ pin(v){const p={...S[selPin]};if(v==="s")p.w=Math.max(90,p.w-25);if(v==="b")p.w=Math.min(280,p.w+25);if(v==="r")p.r=p.r>=12?-12:p.r+4;if(v==="f")p.at=Date.now();if(v==="d"){p.done=!p.done;mark("g:"+selPin,p.done);if(p.done)toast("🌳 Your vision tree is blooming.")}put(selPin,p)},
+ set(v){const[k,x]=v.split("|");setP({[k]:x})},toggle(k){setP({[k]:!profile()[k]});if(k==="sound")chime()},
+ saveoutfit(){const p=profile();setP({saved:[...p.saved,{outfit:p.outfit,hair:p.hair,style:p.style,wings:p.wings,crown:p.crown}].slice(-6)});toast("Look saved.")},wear(i){setP(profile().saved[i])},
+ petme(){chime();toast("💗 Your companion leans into your hand, very happy.")},
+ coach(){runCoach();return false},addstep(v){const[i,j]=v.split("|");addSteps(c=>[c.goals[i].steps[j]])},addall(){addSteps(c=>c.goals.flatMap(q=>q.steps))},
+ pray(v){makePrayer(v);return false},surprise(){makePrayer(PRAY_TOPICS[Math.random()*PRAY_TOPICS.length|0]);return false},
+ prayneed(){const n=$("#need").value.trim();if(!n){toast("Tell me what you would like prayer for.");return false}pray.need=n;makePrayer(n);return false},
+ amen(){mark("h:amen:faith");toast("🙏 Amen. A few more stars are out tonight.")},
+ keepprayer(){put("prayer-"+uid(),{t:"prayer",at:Date.now(),date:today(),about:pray.about,text:pray.text.slice(0,4000)});pray.saved=true},
+ export(){dl.save({filename:"fairylife-backup.json",data:JSON.stringify(S,null,1)}).catch(()=>toast("Backup was not saved."));return false}
+};
+document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(!el||!ready)return;keep();if(A[el.dataset.a](el.dataset.v,el)!==false)render()});
+function keep(){if(tab!=="book"||!$("#j-body"))return;draft.body=$("#j-body").value;["kind","energy","stress","sleep"].forEach(n=>draft[n]=$("#j-"+n).value)}
+document.addEventListener("input",e=>{if(e.target.id==="need")pray.need=e.target.value;if(e.target.id==="j-body")draft.dirty=true});
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="pickdate"&&t.value){selDay=t.value;render()}if(t.id==="notes"&&S[sub])put(sub,{...S[sub],notes:t.value});if(t.id==="about")put("coach",{t:"coach",goals:[],...S.coach,about:t.value.trim()});if(t.id==="restore"&&t.files[0])t.files[0].text().then(x=>{const d=JSON.parse(x);if(!d||Object.values(d).some(v=>!v||typeof v.t!=="string"))throw 0;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d);persist("profile");render();toast("Backup restored.")}).catch(()=>toast("That file is not a FairyLife backup."));if(t.id==="voice")setP({voice:t.value});if(t.id==="name")setP({name:t.value.trim()});if(t.id==="focus"){setP({focus:Number(t.value)});timer={end:0,left:0};render()}if(t.id==="photo"&&t.files[0])photo(t.files[0])});
+document.addEventListener("submit",e=>{e.preventDefault();if(!ready)return;const f=e.target,d=Object.fromEntries(new FormData(f)),k=f.dataset.f,at=Date.now(),id=k+"-"+uid();
+ for(const n in d)d[n]=d[n].trim();
+ if(k==="habit"&&d.title)put(id,{t:"habit",at,...d});
+ if(k==="task"&&d.title){put(id,{t:"task",at,...d,done:[]});selDay=d.date}
+ if(k==="goal"){const steps=d.steps.split(",").map(s=>s.trim()).filter(Boolean).map(title=>({title,done:false}));if(d.title&&steps.length)put(id,{t:"goal",at,title:d.title,steps})}
+ if(k==="journal"){keep();const inkv=draft.ink||[];if(!d.body&&!inkv.length)return toast("Write or draw something first.");const entry={t:"journal",at,date:today(),mood:draft.mood,...d,ink:inkv};if(JSON.stringify(entry).length>200000)return toast("This drawing is too detailed to save. Clear part of it.");put(id,entry);mark("j:1");draft={};pageDraft={};toast("📖 The spellbook glows. Page kept.")}
+ if(k==="subject"&&d.name)put(id,{t:"subject",at,name:d.name,cards:[],notes:""});
+ if(k==="card"&&d.f&&d.b){const s=S[sub],next={...s,cards:[...s.cards,{f:d.f,b:d.b,next:today(),gap:0}]};if(JSON.stringify(next).length>240000)return toast("This subject is full. Start another one.");put(sub,next)}
+ if(k==="quote"&&d.text)addPin({text:d.text});
+ if(k==="book"&&d.title)put(id,{t:"book",at,...d,progress:0});
+ if(k==="bookedit"){const b=f.dataset.id;put(b,{...S[b],...d,progress:Number(d.progress),rating:Number(d.rating)});toast("Book saved.");sub=""}
+ if(k==="money"&&Number(d.amount)>0)put(id,{t:"money",at,date:today(),kind:d.kind,label:d.label,amount:Number(d.amount)});
+ if(k==="wish"&&Number(d.target)>0)put(id,{t:"wish",at,title:d.title,target:Number(d.target)});
+ render();
+});
+addEventListener("resize",size);size();requestAnimationFrame(loop);boot();startCoach();
+</script>
+</body>
+</html>
